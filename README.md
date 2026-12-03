@@ -1,5 +1,7 @@
 # File Tidy
 
+[产品官网、英文宣传片与操作演示](https://fanhefeng.github.io/file-tidy/)
+
 归档文件、去重、挑出坏文件，一步撤销。
 
 一个杂乱的 `Downloads`、桌面、或者刚倒出来的存储卡目录，整理成这样：
