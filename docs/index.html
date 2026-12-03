@@ -10,11 +10,14 @@
     />
     <link rel="canonical" href="https://fanhefeng.github.io/file-tidy/" />
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="File Tidy · A place for every file" />
+    <meta property="og:title" content="File Tidy · Files in good order" />
     <meta property="og:description" content="Watch a folder get organized, then put everything back with one undo." />
     <meta property="og:url" content="https://fanhefeng.github.io/file-tidy/" />
-    <meta property="og:image" content="https://fanhefeng.github.io/file-tidy/media/launch-wide.jpg" />
-    <meta property="og:image:alt" content="Two coastal photographs alongside an orange paper file folder." />
+    <meta property="og:image" content="https://fanhefeng.github.io/file-tidy/media/archive-desk.webp" />
+    <meta
+      property="og:image:alt"
+      content="A sage-green paper file organizer holding a coastal photograph and cream dividers."
+    />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="media/icon.png" />
     <link rel="stylesheet" href="style.css" />
@@ -22,114 +25,135 @@
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
-    <header class="mast wrap">
-      <a class="wordmark" href="./" aria-label="File Tidy home"
-        ><img src="media/icon.png" alt="" width="43" height="43" />File Tidy</a
-      >
-      <nav aria-label="Main navigation"><a href="#demo">Product demo</a><a href="#install">Install</a></nav>
+    <header class="mast">
+      <div class="mast-inner">
+        <a class="wordmark" href="./" aria-label="File Tidy home"
+          ><img src="media/icon.png" alt="" width="38" height="38" />File Tidy</a
+        >
+        <nav aria-label="Main navigation">
+          <a href="#demo">Demo</a><a href="#install">Install</a
+          ><a href="https://github.com/fanhefeng/file-tidy">GitHub</a>
+        </nav>
+      </div>
     </header>
+
     <main id="main">
-      <section class="hero wrap" aria-labelledby="intro-title">
-        <div class="lead">
-          <h1 id="intro-title">A place for every file.</h1>
-          <p>
-            Preview where every file will go. File Tidy organizes your local folders, keeps exact duplicates separate,
-            and can put everything back.
-          </p>
-          <a class="button" href="#install">Get File Tidy</a>
-        </div>
-        <figure class="film hero-film" data-film="launch" data-wide-duration="24" data-tall-duration="15">
-          <div class="screen">
-            <video
-              controls
-              playsinline
-              preload="none"
-              poster="media/launch-wide.jpg"
-              aria-label="File Tidy launch film"
-            >
-              <source src="media/launch-wide.mp4" type="video/mp4" />
-              <track kind="captions" srclang="en" label="English" src="media/launch-wide.vtt" />
-              <a href="media/launch-wide.mp4">Download the launch film</a>
-            </video>
-            <button class="watch" type="button" hidden>Play launch film</button>
+      <section class="hero" aria-labelledby="intro-title">
+        <picture class="hero-art">
+          <source media="(max-width: 700px)" srcset="media/archive-mobile.webp" />
+          <img
+            src="media/archive-desk.webp"
+            alt="A sage-green accordion file holding cream dividers and a print of the rocky coast."
+            fetchpriority="high"
+            width="1536"
+            height="1024"
+          />
+        </picture>
+        <div class="hero-copy">
+          <h1 id="intro-title">Files in<br /><em>good order.</em></h1>
+          <p>Preview every move, set exact duplicates aside, and undo the whole run. Your files stay on your device.</p>
+          <div class="actions">
+            <a class="primary" href="#install">Get File Tidy</a>
+            <a class="film-link" data-open-film="launch" href="media/launch-wide.mp4">Watch launch film</a>
           </div>
-          <figcaption>
-            <strong>Launch film</strong><span><span class="duration">24</span> sec · English captions</span>
-          </figcaption>
-          <p class="media-error" hidden>
-            Playback is unavailable here. <a href="media/launch-wide.mp4">Open the video file</a>.
-          </p>
-        </figure>
+        </div>
       </section>
 
-      <section class="demo-band" id="demo" aria-labelledby="demo-title">
-        <div class="demo wrap">
-          <div class="demo-copy">
-            <h2 id="demo-title">From a pile of files to a plan.</h2>
-            <dl class="steps">
-              <div>
-                <dt>Preview the move</dt>
-                <dd>Choose a folder to see each file’s destination before anything moves.</dd>
-              </div>
-              <div>
-                <dt>Set duplicates aside</dt>
-                <dd>Exact copies go into a separate folder. Empty or damaged files are kept for review.</dd>
-              </div>
-              <div>
-                <dt>Undo the whole run</dt>
-                <dd>Use the saved activity record to return the files to their original locations.</dd>
-              </div>
-            </dl>
+      <section class="demo section" id="demo" aria-labelledby="demo-title">
+        <div class="demo-head">
+          <div>
+            <h2 id="demo-title">One folder. Five files.</h2>
+            <p>The shot list has an exact copy. The empty note needs a look. See where each one goes.</p>
           </div>
-          <figure class="film" data-film="demo" data-wide-duration="19" data-tall-duration="12">
-            <div class="screen">
-              <video
-                controls
-                playsinline
-                preload="none"
-                poster="media/demo-wide.jpg"
-                aria-label="File Tidy product demo"
-              >
-                <source src="media/demo-wide.mp4" type="video/mp4" />
-                <track kind="captions" srclang="en" label="English" src="media/demo-wide.vtt" />
-                <a href="media/demo-wide.mp4">Download the product demo</a>
-              </video>
-              <button class="watch" type="button" hidden>Play product demo</button>
+          <a class="film-link" data-open-film="demo" href="media/demo-wide.mp4">Watch product demo</a>
+        </div>
+        <div class="folder-exhibit" data-state="organized">
+          <div class="exhibit-tools">
+            <div class="states" role="group" aria-label="Example folder state" hidden>
+              <button type="button" data-state="before" aria-pressed="false">Before</button>
+              <button type="button" data-state="organized" aria-pressed="true">Organized</button>
+              <button type="button" data-state="restored" aria-pressed="false">After undo</button>
             </div>
-            <figcaption>
-              <strong>Product demo</strong><span><span class="duration">19</span> sec · English captions</span>
-            </figcaption>
-            <p class="media-error" hidden>
-              Playback is unavailable here. <a href="media/demo-wide.mp4">Open the video file</a>.
-            </p>
-          </figure>
+            <span class="state-note" id="state-note" aria-live="polite"
+              >Three sorted, one duplicate, one for review.</span
+            >
+          </div>
+          <table>
+            <caption class="sr-only">
+              Folder destinations for the five example files
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">File</th>
+                <th scope="col">Folder</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">01-Coast.png</th>
+                <td>ft_Images/2026-08</td>
+              </tr>
+              <tr>
+                <th scope="row">02-Shot List.txt</th>
+                <td>ft_Documents/2026</td>
+              </tr>
+              <tr class="duplicate">
+                <th scope="row">03-Shot List Copy.txt</th>
+                <td>ft_Duplicates</td>
+              </tr>
+              <tr>
+                <th scope="row">04-Empty Note.txt</th>
+                <td>ft_Review/empty</td>
+              </tr>
+              <tr>
+                <th scope="row">05-Travel Budget.csv</th>
+                <td>ft_Documents/Spreadsheets/2026</td>
+              </tr>
+            </tbody>
+          </table>
         </div>
       </section>
 
-      <section class="install wrap" id="install" aria-labelledby="install-title">
-        <h2 id="install-title">Get File Tidy</h2>
-        <div class="installs">
-          <article>
-            <h3>Desktop</h3>
-            <p>Preview and organize in a local app. The macOS preview download is for Apple silicon.</p>
-            <a href="https://github.com/fanhefeng/file-tidy/releases/tag/desktop-v0.5.4">Get the Mac preview</a>
-          </article>
-          <article>
-            <h3>Command line</h3>
-            <p>Install with npm, then run <code>tidy</code> from your terminal.</p>
-            <code class="command">npm i -g @fanhefeng/file-tidy</code
-            ><a href="https://www.npmjs.com/package/@fanhefeng/file-tidy">View npm package</a>
-          </article>
-          <article>
-            <h3>Raycast</h3>
-            <p>Run Tidy Folder or Undo Last Tidy from the Raycast launcher.</p>
-            <a href="https://www.raycast.com/fhf1121/file-tidy">Get the extension</a>
-          </article>
+      <section class="install" id="install" aria-labelledby="install-title">
+        <div class="section">
+          <h2 id="install-title">Get File Tidy.</h2>
+          <dl class="choices">
+            <div>
+              <dt>Desktop</dt>
+              <dd>macOS preview for Apple silicon.</dd>
+              <dd>
+                <a href="https://github.com/fanhefeng/file-tidy/releases/tag/desktop-v0.5.4">Get the Mac preview</a>
+              </dd>
+            </div>
+            <div>
+              <dt>Command line</dt>
+              <dd><code>npm i -g @fanhefeng/file-tidy</code></dd>
+              <dd><a href="https://www.npmjs.com/package/@fanhefeng/file-tidy">View npm package</a></dd>
+            </div>
+            <div>
+              <dt>Raycast</dt>
+              <dd>Tidy a folder directly from your launcher.</dd>
+              <dd><a href="https://www.raycast.com/fhf1121/file-tidy">Get the extension</a></dd>
+            </div>
+          </dl>
         </div>
       </section>
     </main>
-    <footer class="wrap">
+    <footer class="section">
       <span>File Tidy</span><a href="https://github.com/fanhefeng/file-tidy#readme">Documentation on GitHub</a>
     </footer>
+    <dialog id="film-dialog" aria-labelledby="film-title">
+      <div class="player-head">
+        <div>
+          <h2 id="film-title">File Tidy</h2>
+          <p id="film-details"></p>
+        </div>
+        <form method="dialog"><button class="close" autofocus>Close</button></form>
+      </div>
+      <video controls playsinline preload="none" aria-labelledby="film-title">
+        <track kind="captions" srclang="en" label="English" />
+      </video>
+      <p class="media-error" hidden>Playback unavailable. <a href="media/launch-wide.mp4">Open the video file</a>.</p>
+    </dialog>
   </body>
 </html>

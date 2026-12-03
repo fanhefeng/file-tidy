@@ -1,67 +1,77 @@
-const portraitQuery = window.matchMedia("(max-width: 640px)");
+const dialog = document.querySelector("#film-dialog");
+const screen = dialog.querySelector("video");
+const captions = screen.querySelector("track");
+const mediaError = dialog.querySelector(".media-error");
+const compact = window.matchMedia("(max-width: 640px)");
+const films = {
+  launch: { title: "Launch film", wide: 24, tall: 15 },
+  demo: { title: "Product demo", wide: 19, tall: 12 },
+};
+let opener = null;
 
-for (const figure of document.querySelectorAll("[data-film]")) {
-  const video = figure.querySelector("video");
-  const track = video.querySelector("track");
-  const play = figure.querySelector(".watch");
-  const error = figure.querySelector(".media-error");
-  const duration = figure.querySelector(".duration");
+for (const link of document.querySelectorAll("[data-open-film]")) {
+  const name = link.dataset.openFilm;
+  const updateHref = () => {
+    link.href = "media/" + name + (compact.matches ? "-tall.mp4" : "-wide.mp4");
+  };
+  updateHref();
+  compact.addEventListener("change", updateHref);
 
-  function chooseCut() {
-    const shape = portraitQuery.matches ? "tall" : "wide";
-    if (figure.dataset.shape === shape || (video.currentTime > 0 && !video.ended)) return;
-    const base = "media/" + figure.dataset.film + "-" + shape;
-    figure.dataset.shape = shape;
-    video.poster = base + ".jpg";
-    video.src = base + ".mp4";
-    track.src = base + ".vtt";
-    error.querySelector("a").href = video.src;
-    duration.textContent = shape === "tall" ? figure.dataset.tallDuration : figure.dataset.wideDuration;
-    video.load();
-  }
-
-  function showPoster() {
-    video.controls = false;
-    video.tabIndex = -1;
-    play.hidden = false;
-    error.hidden = true;
-  }
-
-  function pauseOtherFilms() {
-    for (const other of document.querySelectorAll("video")) {
-      if (other !== video && !other.paused) other.pause();
-    }
-  }
-
-  play.addEventListener("click", async () => {
-    pauseOtherFilms();
-    play.hidden = true;
-    video.controls = true;
-    video.tabIndex = 0;
-    video.focus({ preventScroll: true });
+  link.addEventListener("click", async (event) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || !dialog.showModal) return;
+    event.preventDefault();
+    opener = link;
+    const shape = compact.matches ? "tall" : "wide";
+    const base = "media/" + name + "-" + shape;
+    dialog.dataset.shape = shape;
+    dialog.querySelector("#film-title").textContent = films[name].title;
+    dialog.querySelector("#film-details").textContent = films[name][shape] + " seconds · English captions";
+    mediaError.hidden = true;
+    mediaError.querySelector("a").href = link.href;
+    screen.poster = base + ".jpg";
+    screen.src = link.href;
+    captions.src = base + ".vtt";
+    dialog.showModal();
     try {
-      await video.play();
-    } catch {
-      video.controls = true;
-      error.hidden = false;
+      await screen.play();
+    } catch (error) {
+      if (dialog.open && error.name !== "AbortError") mediaError.hidden = false;
     }
   });
-  video.addEventListener("play", () => {
-    error.hidden = true;
-    if (!video.paused) pauseOtherFilms();
+}
+dialog.addEventListener("close", () => {
+  // A queued close event can arrive after another film has already opened.
+  if (dialog.open) return;
+  screen.pause();
+  screen.removeAttribute("src");
+  captions.removeAttribute("src");
+  screen.load();
+  opener?.focus({ preventScroll: true });
+  opener = null;
+});
+screen.addEventListener("error", () => {
+  if (dialog.open) mediaError.hidden = false;
+});
+
+const stateButtons = document.querySelector(".states");
+const folderCells = [...document.querySelectorAll(".folder-exhibit td")];
+const organizedFolders = folderCells.map((cell) => cell.textContent);
+const stateNotes = {
+  before: "All five files start in Downloads.",
+  organized: "Three sorted, one duplicate, one for review.",
+  restored: "All five files are back in Downloads.",
+};
+stateButtons.hidden = false;
+for (const button of stateButtons.querySelectorAll("button")) {
+  button.addEventListener("click", () => {
+    const state = button.dataset.state;
+    for (const choice of stateButtons.querySelectorAll("button")) {
+      choice.setAttribute("aria-pressed", String(choice === button));
+    }
+    folderCells.forEach((cell, index) => {
+      cell.textContent = state === "organized" ? organizedFolders[index] : "Downloads";
+    });
+    document.querySelector("#state-note").textContent = stateNotes[state];
+    document.querySelector(".folder-exhibit").dataset.state = state;
   });
-  video.addEventListener("ended", () => {
-    const hadFocus = document.activeElement === video;
-    chooseCut();
-    video.load();
-    showPoster();
-    if (hadFocus) play.focus({ preventScroll: true });
-  });
-  video.addEventListener("error", () => {
-    play.hidden = true;
-    error.hidden = false;
-  });
-  portraitQuery.addEventListener("change", chooseCut);
-  chooseCut();
-  showPoster();
 }
