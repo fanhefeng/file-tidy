@@ -20,10 +20,32 @@
     />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="media/icon.png" />
-    <link rel="stylesheet" href="style.css" />
-    <script defer src="player.js"></script>
+    <link rel="stylesheet" href="style.css?v=film-player-2" />
+    <script defer src="player.js?v=film-player-2"></script>
   </head>
   <body>
+    <svg class="glyphs" aria-hidden="true" focusable="false">
+      <symbol id="i-play" viewBox="0 0 24 24">
+        <path
+          fill="currentColor"
+          stroke="none"
+          d="M7 4.5a1 1 0 0 1 1.5-.86l12 7.5a1 1 0 0 1 0 1.72l-12 7.5a1 1 0 0 1-1.5-.86z"
+        />
+      </symbol>
+      <symbol id="i-pause" viewBox="0 0 24 24">
+        <path fill="currentColor" stroke="none" d="M5.5 4h5v16h-5zm8 0h5v16h-5z" />
+      </symbol>
+      <symbol id="i-sound" viewBox="0 0 24 24">
+        <path d="M3 9h4l5-4v14l-5-4H3zM16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14" />
+      </symbol>
+      <symbol id="i-quiet" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 9l5 6m0-6-5 6" /></symbol>
+      <symbol id="i-expand" viewBox="0 0 24 24">
+        <path d="M8.5 4H4v4.5M15.5 4H20v4.5M20 15.5V20h-4.5M8.5 20H4v-4.5" />
+      </symbol>
+      <symbol id="i-collapse" viewBox="0 0 24 24">
+        <path d="M4 8.5h4.5V4M20 8.5h-4.5V4m0 16v-4.5H20M8.5 20v-4.5H4" />
+      </symbol>
+    </svg>
     <a class="skip" href="#main">Skip to content</a>
     <header class="mast">
       <div class="mast-inner">
@@ -54,9 +76,20 @@
           <p>Preview every move, set exact duplicates aside, and undo the whole run. Your files stay on your device.</p>
           <div class="actions">
             <a class="primary" href="#install">Get File Tidy</a>
-            <a class="film-link" data-open-film="launch" href="media/launch-wide.mp4">Watch launch film</a>
           </div>
         </div>
+        <a
+          class="hero-film film-entry"
+          data-open-film="launch"
+          href="media/launch-wide.mp4"
+          aria-label="Play launch film, 24 seconds"
+        >
+          <span class="film-ticket"
+            ><span class="play-disc"
+              ><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-play"></use></svg></span
+            ><span>Launch film</span><span class="runtime">0:24</span></span
+          >
+        </a>
       </section>
 
       <section class="demo section" id="demo" aria-labelledby="demo-title">
@@ -65,7 +98,19 @@
             <h2 id="demo-title">One folder. Five files.</h2>
             <p>The shot list has an exact copy. The empty note needs a look. See where each one goes.</p>
           </div>
-          <a class="film-link" data-open-film="demo" href="media/demo-wide.mp4">Watch product demo</a>
+          <a
+            class="demo-film film-entry"
+            data-open-film="demo"
+            href="media/demo-wide.mp4"
+            aria-label="Play product demo, 19 seconds"
+          >
+            <span class="preview"
+              ><img src="media/demo-preview.jpg" width="300" height="212" alt="" loading="lazy" /><span
+                class="play-disc"
+                ><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-play"></use></svg></span
+            ></span>
+            <span class="demo-ticket"><span>Product demo</span><span class="runtime">0:19</span></span>
+          </a>
         </div>
         <div class="folder-exhibit" data-state="organized">
           <div class="exhibit-tools">
@@ -143,17 +188,49 @@
       <span>File Tidy</span><a href="https://github.com/fanhefeng/file-tidy#readme">Documentation on GitHub</a>
     </footer>
     <dialog id="film-dialog" aria-labelledby="film-title">
-      <div class="player-head">
-        <div>
-          <h2 id="film-title">File Tidy</h2>
-          <p id="film-details"></p>
+      <div class="player-shell">
+        <div class="player-head">
+          <h2 id="film-title" class="sr-only">File Tidy film player</h2>
+          <span class="player-brand" aria-hidden="true">File Tidy</span>
+          <div class="film-choices" role="group" aria-label="Choose a film">
+            <button type="button" data-select-film="launch" aria-pressed="false">Launch film</button>
+            <button type="button" data-select-film="demo" aria-pressed="false">Product demo</button>
+          </div>
+          <form method="dialog"><button class="close" autofocus>Close</button></form>
         </div>
-        <form method="dialog"><button class="close" autofocus>Close</button></form>
+        <video controls playsinline preload="none" aria-labelledby="film-title" tabindex="0">
+          <track kind="captions" srclang="en" label="English" />
+        </video>
+        <div class="player-controls" role="group" aria-label="Playback controls" hidden>
+          <button type="button" class="transport" data-action="play" aria-label="Play" title="Play">
+            <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-play"></use></svg>
+          </button>
+          <div class="timeline">
+            <input type="range" min="0" max="24" step="0.1" value="0" aria-label="Seek" />
+            <span class="clock"><span class="elapsed">0:00</span> / <span class="total">0:24</span></span>
+          </div>
+          <div class="film-options">
+            <button type="button" data-action="sound" aria-label="Mute" title="Mute">
+              <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-sound"></use></svg>
+            </button>
+            <button
+              type="button"
+              data-action="captions"
+              aria-pressed="false"
+              aria-label="English captions"
+              title="English captions"
+            >
+              <span class="cc-mark" aria-hidden="true">CC</span>
+            </button>
+            <button type="button" data-action="fullscreen" aria-label="Full screen" title="Full screen">
+              <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-expand"></use></svg>
+            </button>
+          </div>
+        </div>
+        <p class="media-error" role="status" hidden>
+          Playback unavailable. <a href="media/launch-wide.mp4">Open the video file</a>.
+        </p>
       </div>
-      <video controls playsinline preload="none" aria-labelledby="film-title">
-        <track kind="captions" srclang="en" label="English" />
-      </video>
-      <p class="media-error" hidden>Playback unavailable. <a href="media/launch-wide.mp4">Open the video file</a>.</p>
     </dialog>
   </body>
 </html>
