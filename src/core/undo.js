@@ -86,10 +86,30 @@ export function undoRun(destDir, manifestPath) {
     }
   }
 
-  const retired = !failures.length;
-  if (retired) fs.renameSync(runManifestPath, `${runManifestPath}.undone`);
-  const removedDirs = cleanupEmptyDirs(createdDirs, destDir);
-  return { time, sourceDir, manifestPath: runManifestPath, restored, failures, removedDirs, retired };
+  let retired = false;
+  let finalizationError;
+  if (!failures.length) {
+    try {
+      fs.renameSync(runManifestPath, `${runManifestPath}.undone`);
+      retired = true;
+    } catch (error) {
+      // File restoration has already completed. Keep the record so a retry can
+      // finalize without moving the already restored files again.
+      finalizationError = filesystemError(error);
+    }
+  }
+  const { removedDirs, cleanupErrors } = cleanupEmptyDirs(createdDirs, destDir);
+  return {
+    time,
+    sourceDir,
+    manifestPath: runManifestPath,
+    restored,
+    failures,
+    removedDirs,
+    retired,
+    ...(finalizationError && { finalizationError }),
+    ...(cleanupErrors.length && { cleanupErrors }),
+  };
 }
 
 /**
@@ -159,12 +179,23 @@ function isInside(parent, child) {
  * around, by design). Never touches destDir itself, never deletes files.
  */
 function cleanupEmptyDirs(createdDirs, destDir) {
-  const removed = [];
+  const removedDirs = [];
+  const cleanupErrors = [];
   const deepestFirst = [...createdDirs].sort((a, b) => b.length - a.length);
   for (const dir of deepestFirst) {
-    if (dir === destDir || !isInside(destDir, dir) || !fs.existsSync(dir) || fs.readdirSync(dir).length) continue;
-    fs.rmdirSync(dir);
-    removed.push(dir);
+    try {
+      if (dir === destDir || !isInside(destDir, dir) || !fs.existsSync(dir) || fs.readdirSync(dir).length) continue;
+      fs.rmdirSync(dir);
+      removedDirs.push(dir);
+    } catch (error) {
+      // A folder may have filled, disappeared, or become inaccessible during
+      // cleanup. Report it separately; do not turn a restored file into failure.
+      cleanupErrors.push({ directory: dir, ...filesystemError(error) });
+    }
   }
-  return removed;
+  return { removedDirs, cleanupErrors };
+}
+
+function filesystemError(error) {
+  return { message: error.message, ...(typeof error.code === "string" && { errorCode: error.code }) };
 }

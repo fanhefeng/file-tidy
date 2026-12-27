@@ -153,7 +153,14 @@ async function dispatch(method: string, input: unknown, locale: "zh-CN" | "en") 
       const current = getLastRun(destDir);
       if (!current || current.manifestPath !== request.manifestPath) throw desktopError("UNDO_CHANGED");
       const result = undoRun(destDir, request.manifestPath);
-      return result ? { restored: result.restored, failures: result.failures } : null;
+      return result
+        ? {
+            restored: result.restored,
+            failures: result.failures,
+            ...(result.finalizationError && { finalizationError: result.finalizationError }),
+            ...(result.cleanupErrors?.length && { cleanupErrors: result.cleanupErrors }),
+          }
+        : null;
     }
     default:
       throw desktopError("UNKNOWN_OPERATION");

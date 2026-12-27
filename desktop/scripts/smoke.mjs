@@ -430,6 +430,14 @@ try {
   );
   assert.equal(await devtools.evaluate(() => document.querySelector("#destination-folder").value), destDir);
   checks.push("preview shows archive-relative destinations while preserving the selected input path");
+  const reviewedRoots = await devtools.evaluate(() =>
+    [...document.querySelectorAll(".preview-paths dd")].map((node) => node.textContent.trim()),
+  );
+  assert.equal(reviewedRoots[0], sourceDir);
+  assert.equal(fs.realpathSync(reviewedRoots[1]), fs.realpathSync(destDir));
+  assert.equal(await devtools.evaluate(() => document.querySelectorAll(".preview-summary").length), 0);
+  assert.equal(await devtools.evaluate(() => document.querySelectorAll(".filter-tabs button").length), 4);
+  checks.push("source and destination roots appear in the preview; counts live in filters");
   for (const [name, contents] of samples) assert.equal(fs.readFileSync(path.join(sourceDir, name), "utf8"), contents);
   assert.deepEqual(fs.readdirSync(destDir), []);
   checks.push("preview leaves all source files and destination unchanged");
@@ -486,13 +494,34 @@ try {
     const retry = document.querySelector('[data-testid="undo-retry"]');
     return retry && !retry.disabled;
   }, "available undo retry");
+  // A nonempty directory at the retirement target deterministically prevents
+  // manifest rename while allowing the final occupied source file to restore.
+  const pendingRun = fs.readdirSync(runsDirectory).find((name) => name.endsWith(".json"));
+  assert.ok(pendingRun);
+  const blockedRetirement = path.join(runsDirectory, `${pendingRun}.undone`);
+  fs.mkdirSync(blockedRetirement);
+  fs.writeFileSync(path.join(blockedRetirement, "obstruction"), "test");
   await click('[data-testid="undo-retry"]');
   await poll(() => Boolean(document.querySelector(".undo-confirmation")), "retry confirmation");
   await click(".undo-confirmation .button-primary");
-  await poll(() => Boolean(document.querySelector(".notice-success")), "completed undo retry");
+  await poll(() => Boolean(document.querySelector('[data-testid="undo-finalization"]')), "record finalization warning");
+  for (const [name, contents] of samples) assert.equal(fs.readFileSync(path.join(sourceDir, name), "utf8"), contents);
+  assert.ok(fs.existsSync(path.join(runsDirectory, pendingRun)), "record stays available for retirement retry");
+  assert.equal(await devtools.evaluate(() => document.querySelectorAll('[data-testid="undo-retry"]').length), 0);
+  await screenshot("undo-finalization-zh-CN-narrow");
+  fs.rmSync(blockedRetirement, { recursive: true });
+  await poll(() => {
+    const finish = document.querySelector('[data-testid="undo-finish-record"]');
+    return finish && !finish.disabled;
+  }, "available record finalization retry");
+  await click('[data-testid="undo-finish-record"]');
+  await poll(() => Boolean(document.querySelector(".undo-confirmation")), "finalization confirmation");
+  await click(".undo-confirmation .button-primary");
+  await poll(() => Boolean(document.querySelector(".notice-success")), "completed record finalization retry");
   for (const [name, contents] of samples) assert.equal(fs.readFileSync(path.join(sourceDir, name), "utf8"), contents);
   assert.equal(fs.readdirSync(runsDirectory).filter((name) => name.endsWith(".json")).length, 0);
   checks.push("partial undo preserves occupied files, explains failures, and retries the same record");
+  checks.push("restored files remain intact when record retirement fails; finalization retry retires only the record");
 
   const corrupt = path.join(runsDirectory, "9999-corrupt.json");
   fs.writeFileSync(corrupt, "{broken");

@@ -1,6 +1,6 @@
 import type { SimilarInfo } from "../../src/core/similar.js";
 import type { PerceptualInfo } from "../../src/core/phash.js";
-import type { UndoFailure } from "../../src/core/undo.js";
+import type { UndoResult } from "../../src/core/undo.js";
 import type { Locale } from "./locale.js";
 export type { UndoFailure } from "../../src/core/undo.js";
 
@@ -75,7 +75,10 @@ export interface TidyBridge {
   }>;
   openReport(reportId: string): Promise<null>;
   getLastRun(destDir: string): Promise<LastRun | null>;
-  undo(destDir: string, manifestPath: string): Promise<{ restored: number; failures: UndoFailure[] } | null>;
+  undo(
+    destDir: string,
+    manifestPath: string,
+  ): Promise<Pick<UndoResult, "restored" | "failures" | "finalizationError" | "cleanupErrors"> | null>;
   saveConfig(jsonText: string): Promise<Settings>;
   onProgress(callback: (progress: Progress) => void): () => void;
 }

@@ -128,6 +128,14 @@ export const english = {
   restoredNotice: "Restored {count} files to their original locations.",
   restoreFailure:
     "Moved {count} files back; {failures} could not be restored. Check the remaining files before trying again.",
+  undoFinalization: "Files are restored, but the record could not be finalized. Retry to finish the record.",
+  undoCleanup:
+    "File restoration and empty-folder cleanup are separate. Some empty folders remain; no files were deleted.",
+  undoFinalizationRetry: "Finish undo record",
+  undoFinalizationConfirm: "Finish this undo record?",
+  undoFinalizationDescription:
+    "Files were restored previously. The record will be reviewed again; existing files will not be overwritten.",
+  undoRecordFinished: "Undo record finalized.",
   noRun: "There is no organization to undo in this folder.",
   ruleRecovery: "Open Rules to load defaults or correct the configuration.",
   savedRun: "Latest organization",
@@ -314,6 +322,12 @@ export const chinese: Record<MessageKey, string> = {
   reportWarning: "文件已整理，但有 {count} 份重复或相似文件说明未能保存，不影响撤销。",
   restoredNotice: "已将 {count} 个文件恢复原位。",
   restoreFailure: "已移回 {count} 个文件，另有 {failures} 个未能恢复。请先检查这些文件，再决定是否重试。",
+  undoFinalization: "文件已恢复，但整理记录未能收尾。请重试以完成记录。",
+  undoCleanup: "文件恢复和清理空文件夹是独立操作。部分空文件夹仍保留，没有删除文件。",
+  undoFinalizationRetry: "完成撤销记录",
+  undoFinalizationConfirm: "完成这次撤销记录？",
+  undoFinalizationDescription: "文件此前已移回原位。将重新核查记录，不会覆盖已有文件。",
+  undoRecordFinished: "撤销记录已完成。",
   noRun: "这个文件夹里没有可撤销的整理记录。",
   ruleRecovery: "请打开「分类规则」修正内容，或使用默认规则。",
   savedRun: "最近一次整理",

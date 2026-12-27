@@ -351,7 +351,15 @@ function reportUndo(result, destDir) {
     return;
   }
   const { time, sourceDir, restored, failures, removedDirs } = result;
-  if (!failures.length) {
+  if (result.finalizationError) {
+    console.log(
+      styleText(
+        "yellow",
+        `Files restored (${restored} moved back), but the record could not be finalized. Retry undo to finish the record.`,
+      ),
+    );
+    console.log(result.finalizationError.message);
+  } else if (!failures.length) {
     console.log(
       styleText("green", `Undid the run from ${time}: ${plural(restored, "file")} moved back to ${sourceDir}`),
     );
@@ -373,6 +381,10 @@ function reportUndo(result, destDir) {
           .join(", ")}`,
       ),
     );
+  }
+  if (result.cleanupErrors?.length) {
+    console.log(styleText("yellow", "Empty folder cleanup was incomplete; no files were deleted:"));
+    for (const error of result.cleanupErrors) console.log(`  ${error.directory}: ${error.message}`);
   }
   reportLeftover(destDir);
 }

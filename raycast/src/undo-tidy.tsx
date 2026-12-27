@@ -59,11 +59,19 @@ export default function UndoTidyCommand() {
         toast.style = Toast.Style.Failure;
         toast.title = "Tidy run no longer exists";
         toast.message = "It may already have been undone";
+      } else if (result.finalizationError) {
+        toast.style = Toast.Style.Failure;
+        toast.title = "Files restored; record still open";
+        toast.message = "Retry undo to finish the record. Already restored files will not be moved again.";
       } else if (result.retired) {
-        toast.style = Toast.Style.Success;
-        toast.title = `Undone: ${result.restored} files moved back`;
-        toast.message = result.sourceDir;
-        await popToRoot();
+        toast.style = result.cleanupErrors?.length ? Toast.Style.Failure : Toast.Style.Success;
+        toast.title = result.cleanupErrors?.length
+          ? "Files restored; folder cleanup incomplete"
+          : `Undone: ${result.restored} files moved back`;
+        toast.message = result.cleanupErrors?.length
+          ? "Some empty folders could not be removed. No files were deleted."
+          : result.sourceDir;
+        if (!result.cleanupErrors?.length) await popToRoot();
       } else {
         toast.style = Toast.Style.Failure;
         toast.title = "Partial undo";

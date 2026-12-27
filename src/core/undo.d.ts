@@ -6,6 +6,10 @@ export interface UndoFailure {
   errorCode?: string;
   message?: string;
 }
+export interface UndoFilesystemError {
+  errorCode?: string;
+  message: string;
+}
 export interface UndoResult {
   time: string;
   sourceDir: string;
@@ -14,6 +18,10 @@ export interface UndoResult {
   failures: UndoFailure[];
   removedDirs: string[];
   retired: boolean;
+  /** Restoration completed, but the run record could not be retired. */
+  finalizationError?: UndoFilesystemError;
+  /** Empty directory cleanup is independent of file restoration. */
+  cleanupErrors?: Array<UndoFilesystemError & { directory: string }>;
 }
 export interface TidyRun {
   time: string;
