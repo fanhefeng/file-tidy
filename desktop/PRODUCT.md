@@ -42,3 +42,7 @@ The existing shared core, default classification rules, local run manifests, aut
 - Make file destinations and consequences readable before execution.
 - Keep classification rules consistent across all three adapters.
 - Language changes preserve the user's current inputs, preview, and unsaved edits.
+
+## V3 acceptance
+
+Review the exact source and destination together with the plan; preserve separate paths for duplicates and files needing review. Keep the action explicit, distinguish preview from completed organization, and report partial restore, record finalization, and empty-folder cleanup independently. Do not overwrite occupied original locations. Existing CLI / Raycast behavior and configuration semantics remain intact.

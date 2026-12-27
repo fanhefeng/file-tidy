@@ -18,6 +18,9 @@ type Activity = {
   destination: string;
   manifestPath?: string;
   failures?: UndoFailure[];
+  finalizationError?: boolean;
+  finalizedRecord?: boolean;
+  cleanupDirectories?: string[];
   similarReport?: ReportReference | null;
 };
 type Notice = { tone: "success" | "warning" | "error"; key?: MessageKey; values?: MessageValues; detail?: string };
@@ -283,6 +286,7 @@ export default function App() {
   const sourceInput = useRef<HTMLInputElement>(null);
   const destinationInput = useRef<HTMLInputElement>(null);
   const fileDetail = useRef<HTMLDivElement>(null);
+  const runHistory = useRef<HTMLOListElement>(null);
   const destination = inPlace ? sourceDir : destDir;
   const sourceError = folderValidated.source && !sourceDir.trim();
   const destinationError = !inPlace && folderValidated.destination && !destDir.trim();
@@ -378,6 +382,7 @@ export default function App() {
   }, [destination, busy, ready, locale, runRefresh]);
   useEffect(() => {
     setPage(0);
+    setSelectedFile(null);
   }, [filter, search]);
   useEffect(() => {
     if (!selectedFile) return;
@@ -386,6 +391,10 @@ export default function App() {
     window.addEventListener("resize", revealDetail);
     return () => window.removeEventListener("resize", revealDetail);
   }, [selectedFile, locale]);
+
+  useEffect(() => {
+    if (runHistory.current) runHistory.current.scrollTop = 0;
+  }, [activity]);
 
   const categorySummaries = useMemo(() => getCategorySummaries(settings?.config ?? {}), [settings?.config]);
   const totalFormats = categorySummaries.reduce((sum, category) => sum + category.extensions.length, 0);
@@ -406,6 +415,10 @@ export default function App() {
     () => (analysis?.entries ?? []).filter((entry) => entry.similar || entry.perceptual).length,
     [analysis],
   );
+  const latestUndo = (manifestPath?: string) =>
+    activity.find((item) => item.kind === "restored" && item.manifestPath === manifestPath);
+  const pendingFinalization = Boolean(lastRun && latestUndo(lastRun.manifestPath)?.finalizationError);
+  const confirmingFinalization = Boolean(confirmUndo && latestUndo(confirmUndo.manifestPath)?.finalizationError);
   const hasFiles = Boolean(analysis?.entries.length);
   const progressText = busy
     ? progress && busy === "analyze"
@@ -520,13 +533,25 @@ export default function App() {
           count: result.restored,
           destination,
           failures: result.failures,
+          finalizationError: Boolean(result.finalizationError),
+          finalizedRecord: confirmingFinalization && !result.finalizationError && !result.failures.length,
+          cleanupDirectories: result.cleanupErrors?.map((error) => error.directory),
           manifestPath,
         },
         ...items,
       ]);
       setNotice({
-        tone: result.failures.length ? "warning" : "success",
-        key: result.failures.length ? "restoreFailure" : "restoredNotice",
+        tone:
+          result.failures.length || result.finalizationError || result.cleanupErrors?.length ? "warning" : "success",
+        key: result.failures.length
+          ? "restoreFailure"
+          : result.finalizationError
+            ? "undoFinalization"
+            : result.cleanupErrors?.length
+              ? "undoCleanup"
+              : confirmingFinalization
+                ? "undoRecordFinished"
+                : "restoredNotice",
         values: { count: count(result.restored), failures: count(result.failures.length) },
       });
     });
@@ -838,6 +863,22 @@ export default function App() {
                   )}
                 </span>
               </div>
+              {analysis && (
+                <dl className="preview-paths" aria-label={t("preview")}>
+                  <div>
+                    <dt>{t("source")}</dt>
+                    <dd tabIndex={0} title={sourceDir}>
+                      <bdi>{sourceDir}</bdi>
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>{t("destination")}</dt>
+                    <dd tabIndex={0} title={analysis.destDir}>
+                      <bdi>{analysis.destDir}</bdi>
+                    </dd>
+                  </div>
+                </dl>
+              )}
               <div className="preview-tools">
                 <div className="filter-tabs" role="group" aria-label={t("action")}>
                   {(
@@ -876,23 +917,6 @@ export default function App() {
                   />
                 </label>
               </div>
-              {analysis && hasFiles && (
-                <div className="preview-summary">
-                  <span className="summary-chip archive-chip">
-                    {t("archiveCount", { count: count(analysis.counts.archive) })}
-                  </span>
-                  {analysis.counts.duplicate > 0 && (
-                    <span className="summary-chip duplicate-chip">
-                      {t("duplicateCount", { count: count(analysis.counts.duplicate) })}
-                    </span>
-                  )}
-                  {analysis.counts.review > 0 && (
-                    <span className="summary-chip review-chip">
-                      {t("reviewCount", { count: count(analysis.counts.review) })}
-                    </span>
-                  )}
-                </div>
-              )}
               {similarCount > 0 && (
                 <p className="preview-advisory">{t("similarNotice", { count: count(similarCount) })}</p>
               )}
@@ -932,6 +956,10 @@ export default function App() {
                                     type="button"
                                     className="file-name"
                                     title={entry.from}
+                                    aria-expanded={selectedFile?.from === entry.from}
+                                    aria-controls={
+                                      selectedFile?.from === entry.from ? "preview-file-detail" : undefined
+                                    }
                                     onClick={() => setSelectedFile(selectedFile?.from === entry.from ? null : entry)}
                                   >
                                     <bdi>{entry.name}</bdi>
@@ -969,7 +997,7 @@ export default function App() {
                     )}
                   </div>
                   {selectedFile && (
-                    <div className="file-detail" ref={fileDetail}>
+                    <div className="file-detail" id="preview-file-detail" ref={fileDetail}>
                       <Icon name="file" size={17} />
                       <dl>
                         <div>
@@ -1078,7 +1106,14 @@ export default function App() {
               <div className="execution-bar">
                 <div>
                   <Icon name="shield" size={16} />
-                  <span>{hasFiles ? t("executeHelp") : t("safety")}</span>
+                  <span>
+                    {hasFiles ? t("executeHelp") : t("safety")}
+                    {hasFiles && (
+                      <small className="execution-reassurance">
+                        {t("previewReadOnly")} {t("safety")}
+                      </small>
+                    )}
+                  </span>
                 </div>
                 <button
                   type="button"
@@ -1142,7 +1177,7 @@ export default function App() {
                     disabled={Boolean(busy)}
                     onClick={() => setConfirmUndo(lastRun)}
                   >
-                    {t("undo")}
+                    {t(pendingFinalization ? "undoFinalizationRetry" : "undo")}
                   </button>
                 </div>
               ) : lastRunState === "loading" ? (
@@ -1176,10 +1211,14 @@ export default function App() {
                 </div>
               )}
               {confirmUndo && (
-                <div className="undo-confirmation" role="group" aria-label={t("confirmUndo")}>
-                  <h3>{t("confirmUndo")}</h3>
+                <div
+                  className="undo-confirmation"
+                  role="group"
+                  aria-label={t(confirmingFinalization ? "undoFinalizationConfirm" : "confirmUndo")}
+                >
+                  <h3>{t(confirmingFinalization ? "undoFinalizationConfirm" : "confirmUndo")}</h3>
                   <time>{dateLabel(locale, confirmUndo.time)}</time>
-                  <p>{t("confirmUndoDescription")}</p>
+                  <p>{t(confirmingFinalization ? "undoFinalizationDescription" : "confirmUndoDescription")}</p>
                   <div>
                     <button
                       type="button"
@@ -1190,7 +1229,7 @@ export default function App() {
                       {t("keepOrganized")}
                     </button>
                     <button type="button" className="button button-primary" disabled={Boolean(busy)} onClick={undo}>
-                      {t("restore")}
+                      {t(confirmingFinalization ? "undoFinalizationRetry" : "restore")}
                     </button>
                   </div>
                 </div>
@@ -1202,7 +1241,7 @@ export default function App() {
                 <span>{count(activity.length)}</span>
               </div>
               {activity.length ? (
-                <ol>
+                <ol ref={runHistory}>
                   {activity.map((item) => (
                     <li className="run-row" key={item.id}>
                       <span className={`file-icon ${item.kind === "organized" ? "tone-teal" : "tone-blue"}`}>
@@ -1210,9 +1249,16 @@ export default function App() {
                       </span>
                       <div>
                         <h3>
-                          {t(item.kind === "organized" ? "organizedAction" : "restoredAction", {
-                            count: count(item.count),
-                          })}
+                          {t(
+                            item.kind === "organized"
+                              ? "organizedAction"
+                              : item.finalizedRecord
+                                ? "undoRecordFinished"
+                                : "restoredAction",
+                            {
+                              count: count(item.count),
+                            },
+                          )}
                         </h3>
                         <p>
                           <bdi>{item.destination}</bdi>
@@ -1246,19 +1292,49 @@ export default function App() {
                               {t("restoreFailure", { count: count(item.count), failures: count(item.failures.length) })}
                             </p>
                             <UndoFailures failures={item.failures} locale={locale} />
-                            {lastRun?.manifestPath === item.manifestPath && (
-                              <button
-                                type="button"
-                                className="button button-secondary"
-                                data-testid="undo-retry"
-                                disabled={Boolean(busy)}
-                                onClick={() => setConfirmUndo(lastRun)}
-                              >
-                                {t("undoRetry")}
-                              </button>
-                            )}
+                            {lastRun?.manifestPath === item.manifestPath &&
+                              latestUndo(item.manifestPath)?.id === item.id && (
+                                <button
+                                  type="button"
+                                  className="button button-secondary"
+                                  data-testid="undo-retry"
+                                  disabled={Boolean(busy)}
+                                  onClick={() => setConfirmUndo(lastRun)}
+                                >
+                                  {t("undoRetry")}
+                                </button>
+                              )}
                           </>
                         ) : null}
+                        {item.finalizationError && (
+                          <div className="undo-stage-warning" data-testid="undo-finalization">
+                            <p>{t("undoFinalization")}</p>
+                            {lastRun?.manifestPath === item.manifestPath &&
+                              latestUndo(item.manifestPath)?.id === item.id && (
+                                <button
+                                  type="button"
+                                  className="button button-secondary"
+                                  data-testid="undo-finish-record"
+                                  disabled={Boolean(busy)}
+                                  onClick={() => setConfirmUndo(lastRun)}
+                                >
+                                  {t("undoFinalizationRetry")}
+                                </button>
+                              )}
+                          </div>
+                        )}
+                        {Boolean(item.cleanupDirectories?.length) && (
+                          <div className="undo-stage-warning" data-testid="undo-cleanup">
+                            <p>{t("undoCleanup")}</p>
+                            <ul>
+                              {item.cleanupDirectories?.map((directory) => (
+                                <li key={directory}>
+                                  <bdi>{directory}</bdi>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
                         <time>{dateLabel(locale, item.time)}</time>
                       </div>
                     </li>

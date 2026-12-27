@@ -10,7 +10,7 @@ Headings use the platform sans family at 22px for the view, 14–15px for panels
 
 ## Color and material
 
-The canvas is cool pale gray (`#F4F5F7`), work surfaces are white, and text is charcoal (`#252B34`). Muted text remains readable (`#697380`). Blue fill and text mark selected filters, while primary actions use charcoal. Mint, amber, and soft purple distinguish organization, review, and duplicate states with text labels. The existing folder application icon provides the product's mint and yellow identity.
+The V3 neutral window is `#F3F3F4` with a single inset surface, a `#F0F0F1` setup rail, white preview, and text `#202124`. Muted text is `#62666D`. Blue marks selected filters and exact duplicates, amber marks review, and normal classifications use plain secondary text. Primary actions use `#30343B`. Use the actual native titlebar with a solid-surface fallback; do not simulate Liquid Glass. The existing folder application icon provides the product's mint and yellow identity.
 
 The visual reference is an archival finding aid: clear destination groupings, stable aligned rows, readable file names, and small counts. It contributes type, palette, density, and grouping discipline; it never changes familiar desktop controls into a simulated physical artifact.
 
@@ -77,3 +77,9 @@ Rules defaults to visual settings. A compact category list includes configured c
 The Organize setup summary gives every category the same two-line treatment: category name and supported format count, followed by active grouping and subfolder rule counts. Show all configured categories, custom extension destinations, and unmatched files. Derive the counts from the final extension mapping so overrides are not counted twice. Do not give audio or another individual category a separate highlighted summary.
 
 Keep Save rules, Discard changes, and Use default rules visible in the panel footer at desktop sizes. Subfolder edits use an inline form with explicit Apply to draft and Cancel actions. Retain unfinished inputs across category, language, and top-level view changes; block saving and JSON editing until they are applied or canceled. Rule order is meaningful: use text actions to move earlier or later, and preserve first-match behavior. Omitted JSON keys inherit the actual core defaults; category and subcategory maps retain their whole-map replacement semantics. Unrelated advanced overrides must survive visual edits.
+
+## V3 plan and undo recovery
+
+The preview repeats the source and full destination root above the table, combines counts with filters, and keeps the explicit action and no-delete/undo guidance visible. Ordinary classification uses text, not a succession of colored chips. Full row paths remain available through expandable details; changing the filter or search dismisses a now-stale selection.
+
+Activity separates file restoration failures from failure to finalize the run record and failure to remove empty folders. Finalization retains the manifest for retry; an already restored file is not re-moved. Cleanup is a separate warning and lists folders; do not retry an already finalized run to clean folders. Occupied paths retain both files and require user action.

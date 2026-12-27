@@ -301,6 +301,57 @@ test("undo restores every file, clears emptied folders, retires the manifest, th
   assert.equal(undoLastRun(dest), null);
 });
 
+test("undo distinguishes failed manifest finalization from already restored files", async (t) => {
+  const src = tmp();
+  const dest = tmp();
+  const original = write(src, "a.txt", "aaa");
+  const { manifestPath } = executePlan(await plan(src, dest), { destDir: dest, sourceDir: src });
+  const rename = fs.renameSync;
+  const mock = t.mock.method(fs, "renameSync", (from, to) => {
+    if (from === manifestPath && to === `${manifestPath}.undone`) {
+      throw Object.assign(new Error("Record denied"), { code: "EACCES" });
+    }
+    return rename(from, to);
+  });
+  const result = undoLastRun(dest);
+  assert.equal(result.restored, 1);
+  assert.deepEqual(result.failures, []);
+  assert.equal(result.retired, false);
+  assert.equal(result.finalizationError.errorCode, "EACCES");
+  assert.equal(fs.readFileSync(original, "utf8"), "aaa");
+  assert.ok(fs.existsSync(manifestPath));
+  mock.mock.restore();
+  const retry = undoLastRun(dest);
+  assert.equal(retry.restored, 0);
+  assert.equal(retry.retired, true);
+  assert.equal(retry.finalizationError, undefined);
+  assert.equal(fs.readFileSync(original, "utf8"), "aaa");
+});
+
+test("undo records an empty folder cleanup failure after successfully restoring files", async (t) => {
+  const src = tmp();
+  const dest = tmp();
+  const original = write(src, "a.txt", "aaa");
+  const { manifestPath } = executePlan(await plan(src, dest), { destDir: dest, sourceDir: src });
+  const folder = path.join(dest, "Documents", ym);
+  const rmdir = fs.rmdirSync;
+  const mock = t.mock.method(fs, "rmdirSync", (target) => {
+    if (target === folder) throw Object.assign(new Error("Folder denied"), { code: "EACCES" });
+    return rmdir(target);
+  });
+  const result = undoLastRun(dest);
+  mock.mock.restore();
+  assert.equal(result.restored, 1);
+  assert.deepEqual(result.failures, []);
+  assert.equal(result.retired, true);
+  assert.equal(result.cleanupErrors[0].directory, folder);
+  assert.equal(result.cleanupErrors[0].errorCode, "EACCES");
+  assert.ok(fs.existsSync(folder));
+  assert.ok(fs.existsSync(`${manifestPath}.undone`));
+  assert.equal(fs.readFileSync(original, "utf8"), "aaa");
+  assert.equal(undoLastRun(dest), null);
+});
+
 test("undo reports occupied when the original spot is taken, and keeps the manifest", async () => {
   const src = tmp();
   const dest = tmp();
